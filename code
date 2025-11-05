@@ -1,0 +1,47 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace WorkerService1.Services;
+
+public sealed class TimedWorker : BackgroundService
+{
+    private readonly ILogger<TimedWorker> _logger;
+    private readonly TimeSpan _interval = TimeSpan.FromSeconds(10);
+
+    public TimedWorker(ILogger<TimedWorker> logger) => _logger = logger;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        _logger.LogInformation("TimedWorker starting at: {time}", DateTimeOffset.Now);
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await DoWorkAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // Shutdown requested — exit loop
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unhandled error in TimedWorker");
+            }
+
+            await Task.Delay(_interval, stoppingToken);
+        }
+
+        _logger.LogInformation("TimedWorker stopping at: {time}", DateTimeOffset.Now);
+    }
+
+    private Task DoWorkAsync(CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("Performing background work at: {time}", DateTimeOffset.Now);
+        // Replace with actual async work. Return quickly if there's no async operation.
+        return Task.CompletedTask;
+    }
+}
